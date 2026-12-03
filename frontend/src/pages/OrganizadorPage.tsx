@@ -41,7 +41,7 @@ const OrganizadorPage = () => {
       .finally(() => setLoading(false));
 
   useEffect(() => {
-    cargarEventos();
+    void cargarEventos();
   }, []);
 
   const abrirFormulario = (evento?: EventoDTO) => {
@@ -126,7 +126,7 @@ const OrganizadorPage = () => {
             evento={eventoEditado}
             onSuccess={() => {
               setDialogoAbierto(false);
-              cargarEventos();
+              void cargarEventos();
             }}
           />
         </DialogContent>
