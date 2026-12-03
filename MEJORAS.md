@@ -33,7 +33,6 @@
 > `chore/limpieza-backend` cerró la limpieza pequeña y `refactor/mapstruct` cerró 5.25 y `perf/n-mas-1-eventos` cerró 5.26 (listar eventos: de 26 consultas a 2). Quedan 5.17 (esperar a TS 7), 5.8 y 5.5.
 
 - [ ] **5.17 🟢 TypeScript 7 pendiente**
-  - **Vulnerabilidades (2026-11-12):** `npm audit` en `frontend/` da 12 (2 bajas + 10 moderadas; eran 17 el 2026-10-31), pero son solo 2 de origen y las demás son paquetes que dependen de ellas: `minimatch` <11.0.1 (DoS con globs; desde el PR #27 `eslint` y `typescript-eslint` ya usan la 11 y solo queda la 10.2.6 que trae `shadcn` → `ts-morph` 26) y `deepmerge` ≤4.3.1 (*prototype poisoning*; la trae la CLI de `shadcn` 4.23, y no hay versión corregida). Afectan solo a herramientas de desarrollo; al bundle solo llega `shadcn/tailwind.css`. **No usar `npm audit fix --force`**: baja `shadcn` a 1.0 y `typescript-eslint` a 8.14 y rompe build y lint. Volver a mirarlo cuando las versiones nuevas de esos paquetes usen `minimatch` 11.
   - **Problema:** (2026-11-12) menores al día; `@types/node` 26, `eslint` 10 y `concurrently` 10 actualizados; `react-day-picker` se quitó junto con `ui/calendar.tsx`, que no se usaba (la 10 rompía ese componente). Solo queda **`typescript` 6 → 7**: `typescript-eslint` 8.72 exige TS < 6.1 y con la 7 el lint falla ("typescript-eslint does not support TS 7.0").
   - **Solución:**
     - **A)** Esperar a que `typescript-eslint` soporte TS 7 (issue typescript-eslint#10940) y entonces `npm i -D typescript@7` + lint, tests y build.
