@@ -49,7 +49,7 @@ El proyecto se basa en una arquitectura desacoplada entre cliente y servidor med
 
 ## Características Principales
 
-- **Sistema de autenticación**: Registro e inicio de sesión con contraseñas encriptadas (BCrypt) y JWT.
+- **Sistema de autenticación**: Registro e inicio de sesión con contraseñas encriptadas (BCrypt) y JWT en una cookie `HttpOnly` que JavaScript no puede leer, con protección CSRF. Al arrancar, el frontend pregunta al backend por la sesión (`/api/auth/me`) y el cierre de sesión lo hace el backend (`/api/auth/logout`).
 - **Gestión de roles**: Permisos diferenciados por tipo de usuario:
   - `ROLE_VISITANTE`: Explora eventos y se inscribe como asistente.
   - `ROLE_ORGANIZADOR`: Crea y gestiona sus propios eventos.
