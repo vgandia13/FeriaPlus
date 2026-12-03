@@ -15,21 +15,15 @@ export function setAuthCallbacks(
 
 const api = axios.create({
   baseURL: API_URL,
+  // El JWT va en una cookie HttpOnly: entre orígenes distintos (5173 -> 8080)
+  // el navegador solo la envía y la guarda si la petición lleva credenciales
+  withCredentials: true,
+  // Copia la cookie XSRF-TOKEN en la cabecera X-XSRF-TOKEN también entre orígenes distintos
+  withXSRFToken: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
 
 api.interceptors.response.use(
   (response) => response,
@@ -37,8 +31,6 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const esAuth = error.config?.url?.startsWith('/auth');
     if (status === 401 && !esAuth) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('usuario');
       _setIsLogged?.(false);
       _setUsuario?.(null);
       window.location.href = '/login';

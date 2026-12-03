@@ -44,7 +44,6 @@ const ProfileEditForm = ({
       if (usuario) {
         const actualizado = { ...usuario, name: nombre, email };
         setUsuario(actualizado);
-        localStorage.setItem("usuario", JSON.stringify(actualizado));
       }
       toast.success("Perfil actualizado correctamente.");
       setOldPassword("");

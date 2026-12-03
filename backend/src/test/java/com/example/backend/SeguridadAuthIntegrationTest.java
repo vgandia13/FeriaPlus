@@ -1,10 +1,12 @@
 package com.example.backend;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,7 +28,8 @@ import com.example.backend.repository.CategoriaRepository;
 import com.example.backend.repository.EventoRepository;
 import com.example.backend.repository.UbicacionRepository;
 import com.example.backend.repository.UsuarioRepository;
-import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,13 +60,15 @@ class SeguridadAuthIntegrationTest {
                 .findFirst().orElseThrow().getId();
     }
 
+    // Devuelve el JWT de la cookie "token". Los tests lo envían como "Bearer", que
+    // el filtro sigue aceptando
     private String login(String email) throws Exception {
-        String json = mockMvc.perform(post("/api/auth/login")
+        return mockMvc.perform(post("/api/auth/login")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"12345678\"}"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(json, "$.token");
+                .andReturn().getResponse().getCookie("token").getValue();
     }
 
     private Long idDe(String email) {
@@ -88,6 +93,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void loginConContrasenaIncorrectaDa401() throws Exception {
         mockMvc.perform(post("/api/auth/login")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"admin@gmail.com\",\"password\":\"malmalmal\"}"))
                 .andExpect(status().isUnauthorized())
@@ -104,6 +110,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void noSeBorraUnUsuarioConEventos() throws Exception {
         mockMvc.perform(delete("/api/admin/usuarios/" + idDe("organizador@gmail.com"))
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("admin@gmail.com")))
                 .andExpect(status().isConflict());
     }
@@ -156,6 +163,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void loginConContenidoRotoDaBadRequest() throws Exception {
         mockMvc.perform(post("/api/auth/login")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{roto"))
                 .andExpect(status().isBadRequest());
@@ -164,6 +172,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void noPermiteRegistrarComoAdmin() throws Exception {
         mockMvc.perform(post("/api/auth/register")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                         "{\"nombre\":\"Juanito\",\"email\":\"exploiter@gmail.com\",\"password\":\"malmalmal\",\"rol\":\"ROLE_ADMIN\"}"))
@@ -173,6 +182,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void adminNoEditaUsuarioSinRol() throws Exception {
         mockMvc.perform(put("/api/admin/usuarios/" + idDe("carlos@gmail.com"))
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("admin@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Juanito\",\"email\":\"carlos@gmail.com\"}"))
@@ -182,6 +192,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void noSeBorraAdmin() throws Exception {
         mockMvc.perform(delete("/api/admin/usuarios/" + idDe("admin@gmail.com"))
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("admin@gmail.com")))
                 .andExpect(status().isForbidden());
     }
@@ -189,6 +200,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void rechazaContrasenaMalaAlActualizar() throws Exception {
         mockMvc.perform(put("/api/perfil/me")
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("carlos@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
@@ -199,6 +211,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void visitanteNoEditaEventos() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("carlos@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Hackeado")))
@@ -215,6 +228,7 @@ class SeguridadAuthIntegrationTest {
         usuarioRepository.save(otro);
 
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("otro@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Hackeado")))
@@ -229,6 +243,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void organizadorEditaSuEvento() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Nombre editado")))
@@ -240,6 +255,7 @@ class SeguridadAuthIntegrationTest {
     void organizadorNoUsaOtroUsuarioComoOrganizador() throws Exception {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         mockMvc.perform(post("/api/eventos")
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"EventoMalicioso\",\"fecha\":\"2026-12-01\","
@@ -252,6 +268,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void seRechazaUbicacionNoExistenteAlCrearEvento() throws Exception {
         mockMvc.perform(post("/api/eventos")
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"EventoTest\",\"fecha\":\"2026-12-01\","
@@ -271,6 +288,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void noSeCambiaEmailSinContrasena() throws Exception {
         mockMvc.perform(put("/api/perfil/me")
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("carlos@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Carlos\",\"email\":\"carlos_nuevo@gmail.com\"}"))
@@ -286,6 +304,7 @@ class SeguridadAuthIntegrationTest {
                 .findFirst().orElseThrow();
 
         mockMvc.perform(put("/api/eventos/" + evento.getId())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Evento editado", "2030-01-01", otraUbicacionId)))
@@ -297,6 +316,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void putConUbicacionInexistenteDa404() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Evento", "2030-01-01", 999999L)))
@@ -306,6 +326,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void putSinIdDeUbicacionDa404() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Evento\",\"fecha\":\"2030-01-01\",\"ubicacion\":{}}"))
@@ -323,6 +344,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void organizadorNoEditaEventoSinOrganizador() throws Exception {
         mockMvc.perform(put("/api/eventos/" + crearEventoSinOrganizador())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Intento")))
@@ -333,6 +355,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void adminSiEditaEventoSinOrganizador() throws Exception {
         mockMvc.perform(put("/api/eventos/" + crearEventoSinOrganizador())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("admin@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Editado por admin")))
@@ -428,6 +451,7 @@ class SeguridadAuthIntegrationTest {
     void crearEventoConCategoriaInexistenteDa404() throws Exception {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         mockMvc.perform(post("/api/eventos")
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Con categoria falsa\",\"fecha\":\"2026-12-01\","
@@ -440,6 +464,7 @@ class SeguridadAuthIntegrationTest {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         Long cultura = idCategoria("Cultura");
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Editado\",\"fecha\":\"2026-12-01\","
@@ -497,4 +522,52 @@ class SeguridadAuthIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // --- 5.20: JWT en cookie HttpOnly + CSRF ---
+
+    @Test
+    void loginPoneElTokenEnCookieHttpOnlyYNoEnElBody() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"carlos@gmail.com\",\"password\":\"12345678\"}"))
+                .andExpect(status().isOk())
+                .andExpect(cookie().httpOnly("token", true))
+                .andExpect(cookie().sameSite("token", "Lax"))
+                .andExpect(cookie().maxAge("token", 86400))
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.usuario.email").value("carlos@gmail.com"));
+    }
+
+    @Test
+    void unPostSinTokenCsrfDa403() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"carlos@gmail.com\",\"password\":\"12345678\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laCookieTokenAutenticaSinCabeceraAuthorization() throws Exception {
+        mockMvc.perform(get("/api/perfil/dashboard")
+                .cookie(new Cookie("token", login("carlos@gmail.com"))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void meConCookieDevuelveElUsuario() throws Exception {
+        mockMvc.perform(get("/api/auth/me")
+                .cookie(new Cookie("token", login("carlos@gmail.com"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("carlos@gmail.com"))
+                .andExpect(jsonPath("$.rol").value("ROLE_VISITANTE"));
+    }
+
+    @Test
+    void logoutBorraLaCookieToken() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                .with(csrf()))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("token", ""))
+                .andExpect(cookie().maxAge("token", 0));
+    }
 }

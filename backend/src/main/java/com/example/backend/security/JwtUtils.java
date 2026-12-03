@@ -1,18 +1,21 @@
 package com.example.backend.security;
 
-import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
-import org.springframework.stereotype.Component;
 import java.util.Date;
 
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 
 @Component
 public class JwtUtils {
-
-    private final int JWT_EXPIRATION_MS = 86400000; // 24 horas
+    // 24 horas; public porque la cookie del token (AuthController) debe durar lo
+    // mismo
+    public static final long JWT_EXPIRATION_MS = 86400000;
     @Value("${jwt.secret}")
     private String JWT_SECRET;
 
@@ -21,7 +24,8 @@ public class JwtUtils {
     }
 
     // Método para generar la "pulsera de acceso"
-    // El subject es el id (no el email) para que cambiar el email no invalide el token
+    // El subject es el id (no el email) para que cambiar el email no invalide el
+    // token
     public String generateToken(Long usuarioId) {
 
         return Jwts.builder()
@@ -46,9 +50,9 @@ public class JwtUtils {
     public boolean validateToken(String token) {
         try {
             Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token);
+                    .verifyWith(getSigningKey())
+                    .build()
+                    .parseSignedClaims(token);
             return true;
         } catch (JwtException e) {
             // Aquí podrías loguear si el token ha expirado o es falso

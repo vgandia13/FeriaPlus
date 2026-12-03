@@ -1,18 +1,25 @@
 import api from './apiService';
 import type { LoginRequest } from '../types/LoginRequest';
-import type { AuthResponse } from '../types/AuthResponse';
+import type { AuthResponse, UsuarioSesion } from '../types/AuthResponse';
 import { UsuarioRegistro } from '@/types/UsuarioRegistro';
 import type { UsuarioResponseDTO } from '@/types/UsuarioResponseDTO';
 
 export const AuthService = {
+  // El backend deja el JWT en una cookie HttpOnly; aquí solo llega el usuario
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     const response = await api.post<AuthResponse>('/auth/login', credentials);
-    const jsonResponse = response.data;
-    if (jsonResponse.token) {
-      localStorage.setItem('token', jsonResponse.token);
-      localStorage.setItem('usuario', JSON.stringify(jsonResponse.usuario));
-    }
-    return jsonResponse;
+    return response.data;
+  },
+
+  // Quién es el usuario de la cookie (401 si no hay sesión). También crea la cookie XSRF-TOKEN
+  me: async (): Promise<UsuarioSesion> => {
+    const response = await api.get<UsuarioSesion>('/auth/me');
+    return response.data;
+  },
+
+  // JS no puede borrar una cookie HttpOnly: la borra el backend
+  logout: async (): Promise<void> => {
+    await api.post('/auth/logout');
   },
 
   register: async (

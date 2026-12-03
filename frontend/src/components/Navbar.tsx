@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { ThemeToggle } from "./ThemeToggle";
 import { useData } from "@/contexts/AppContext";
+import { AuthService } from "@/services/authService";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -13,13 +14,16 @@ const Navbar = () => {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const cerrarMenu = () => setMenuAbierto(false);
 
+  // El backend borra la cookie HttpOnly; la interfaz se limpia aunque la petición falle
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("usuario");
-    setUsuario(null);
-    setIsLogged(false);
-    cerrarMenu();
-    navigate("/login");
+    void AuthService.logout()
+      .catch((error) => console.error("Error al cerrar sesión", error))
+      .finally(() => {
+        setUsuario(null);
+        setIsLogged(false);
+        cerrarMenu();
+        navigate("/login");
+      });
   };
 
   const isActive = (path: string) =>

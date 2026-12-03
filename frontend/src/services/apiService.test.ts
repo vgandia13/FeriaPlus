@@ -30,7 +30,6 @@ describe('interceptor de 401', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.setItem('token', 'abc');
     setAuthCallbacks(setIsLogged, setUsuario);
   });
 
@@ -38,16 +37,22 @@ describe('interceptor de 401', () => {
     await expect(
       api.post('/auth/login', {}, { adapter: responde401 }),
     ).rejects.toThrow();
-    expect(localStorage.getItem('token')).toBe('abc');
     expect(setIsLogged).not.toHaveBeenCalled();
   });
 
-  it('un 401 en otra ruta borra el token y cierra la sesión', async () => {
+  it('un 401 en otra ruta cierra la sesión', async () => {
     await expect(
       api.get('/perfil/me', { adapter: responde401 }),
     ).rejects.toThrow();
-    expect(localStorage.getItem('token')).toBeNull();
     expect(setIsLogged).toHaveBeenCalledWith(false);
     expect(setUsuario).toHaveBeenCalledWith(null);
+  });
+});
+describe('cookies de sesión', () => {
+  // Sin estas dos opciones el navegador no guarda/envía la cookie "token"
+  // ni axios copia XSRF-TOKEN en la cabecera: todos los POST darían 403
+  it('axios envía credenciales y la cabecera CSRF', () => {
+    expect(api.defaults.withCredentials).toBe(true);
+    expect(api.defaults.withXSRFToken).toBe(true);
   });
 });
