@@ -6,6 +6,9 @@ type AppContextType = {
   setUsuario: (u: UsuarioType | null) => void;
   isLogged: boolean;
   setIsLogged: (u: boolean) => void;
+  // true hasta que /auth/me responde: hasta entonces no se sabe si hay sesión
+  cargando: boolean;
+  setCargando: (c: boolean) => void;
 };
 
 type UsuarioType = {
@@ -21,29 +24,13 @@ export const AppContextProvider = ({
 }: {
   children: React.ReactNode;
 }) => {
+  // La sesión vive en la cookie HttpOnly, que JS no puede leer: el estado
+  // empieza vacío y lo rellena AuthInitializer preguntando al backend (/auth/me)
   const [usuarioLogeado, setUsuarioLogeado] = useState<UsuarioType | null>(
-    () => {
-      const savedUser = localStorage.getItem("usuario");
-      if (savedUser && savedUser !== "undefined") {
-        try {
-          const parsed = JSON.parse(savedUser);
-          return {
-            name: parsed.name || parsed.nombre || "",
-            email: parsed.email || "",
-            rol: parsed.rol || "ROLE_VISITANTE",
-          };
-        } catch (error) {
-          console.error("Error parsing usuario from localStorage:", error);
-          return null;
-        }
-      }
-      return null;
-    },
+    null,
   );
-
-  const [isLogged, setIsLogged] = useState(() => {
-    return !!localStorage.getItem("token");
-  });
+  const [isLogged, setIsLogged] = useState(false);
+  const [cargando, setCargando] = useState(true);
 
   return (
     <AppContext.Provider
@@ -52,6 +39,8 @@ export const AppContextProvider = ({
         setUsuario: setUsuarioLogeado,
         isLogged,
         setIsLogged,
+        cargando,
+        setCargando,
       }}
     >
       {children}

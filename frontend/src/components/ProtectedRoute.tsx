@@ -7,7 +7,12 @@ interface Props {
 }
 
 const ProtectedRoute = ({ allowedRoles }: Props) => {
-  const { isLogged, usuario } = useData();
+  const { isLogged, usuario, cargando } = useData();
+
+  // Sin esto, en cada F5 se redirigiría a /login antes de que /auth/me responda
+  if (cargando) {
+    return null;
+  }
 
   if (!isLogged) {
     return <Navigate to="/login" replace />;

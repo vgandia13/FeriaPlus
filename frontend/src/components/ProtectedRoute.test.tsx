@@ -49,4 +49,14 @@ describe("ProtectedRoute", () => {
     renderEn("/privada", [Rol.ROLE_ADMIN]);
     expect(screen.getByText("Privada")).toBeInTheDocument();
   });
+  it("mientras /auth/me no ha respondido no redirige ni muestra la ruta", () => {
+    vi.mocked(useData).mockReturnValue({
+      cargando: true,
+      isLogged: false,
+      usuario: null,
+    } as never);
+    renderEn("/privada");
+    expect(screen.queryByText("Login")).not.toBeInTheDocument();
+    expect(screen.queryByText("Privada")).not.toBeInTheDocument();
+  });
 });
