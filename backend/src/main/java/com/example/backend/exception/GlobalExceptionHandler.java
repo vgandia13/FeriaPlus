@@ -1,10 +1,15 @@
 package com.example.backend.exception;
 
+import java.time.format.DateTimeParseException;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -15,165 +20,99 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
-import java.util.HashMap;
-import java.util.Map;
-
+// Todas las respuestas de error siguen el RFC 9457 (ProblemDetail):
+// {type, title, status, detail, instance}. Spring rellena title e instance.
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(UsuarioNoEncontradoException.class)
-    public ResponseEntity<Object> handleUsuarioNoEncontradoException(UsuarioNoEncontradoException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
+    private static ResponseEntity<ProblemDetail> problema(HttpStatus status, String detalle) {
+        return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detalle));
     }
 
-    @ExceptionHandler(EmailRegistradoException.class)
-    public ResponseEntity<Object> handleEmailRegistradoException(EmailRegistradoException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    // --- 404: recurso no encontrado ---
+
+    @ExceptionHandler({ UsuarioNoEncontradoException.class, EventoNoEncontradoException.class,
+            CategoriaNoEncontradaException.class, UbicacionNoEncontradaException.class })
+    public ResponseEntity<ProblemDetail> handleNoEncontrado(RuntimeException ex) {
+        return problema(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(EventoNoEncontradoException.class)
-    public ResponseEntity<Object> handleEEventoNoEncontradoException(EventoNoEncontradoException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
-    }
+    // --- 409: conflicto con datos existentes ---
 
-    @ExceptionHandler(CategoriaNoEncontradaException.class)
-    public ResponseEntity<Object> handleCategoriaNoEncontradaException(CategoriaNoEncontradaException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
-    }
-
-    @ExceptionHandler(UbicacionNoEncontradaException.class)
-    public ResponseEntity<Object> handleUbicacionNoEncontradaException(UbicacionNoEncontradaException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
-    }
-
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Object> handleRuntimeException(RuntimeException ex) {
-        log.error("Error no controlado", ex);
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Error interno");
-        return new ResponseEntity<>(body, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Object> handleValidationExceptions(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getAllErrors().forEach((error) -> {
-            String clave = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
-            errors.put(clave, error.getDefaultMessage());
-        });
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("errors", errors);
-
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(AccesoDenegadoException.class)
-    public ResponseEntity<Object> handleAccesoDenegadoException(AccesoDenegadoException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.FORBIDDEN);
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Object> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Cuerpo de la petición inválido");
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Object> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Parámetro inválido");
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(DateTimeParseException.class)
-    public ResponseEntity<Object> handleDateTimeParseException(DateTimeParseException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Fecha inválida");
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(PropertyReferenceException.class)
-    public ResponseEntity<Object> handlePropertyReferenceException(PropertyReferenceException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Campo de ordenación inválido");
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(BusquedaInvalidaException.class)
-    public ResponseEntity<Object> handleBusquedaInvalidaException(BusquedaInvalidaException ex) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
-    }
-
-    @ExceptionHandler(OrdenInvalidoException.class)
-    public ResponseEntity<Object> handleOrdenInvalidoException(OrdenInvalidoException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Campo de ordenación inválido");
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    @ExceptionHandler({ EmailRegistradoException.class, UsuarioConDatosException.class })
+    public ResponseEntity<ProblemDetail> handleConflicto(RuntimeException ex) {
+        return problema(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Object> handleDataIntegrityViolationException(DataIntegrityViolationException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Conflicto con datos existentes");
-        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    public ResponseEntity<ProblemDetail> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
+        return problema(HttpStatus.CONFLICT, "Conflicto con datos existentes");
     }
 
-    @ExceptionHandler(UsuarioConDatosException.class)
-    public ResponseEntity<Object> handleUsuarioConDatosException(UsuarioConDatosException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", ex.getMessage());
-        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    // --- 400: petición incorrecta ---
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ProblemDetail> handleValidationExceptions(MethodArgumentNotValidException ex) {
+        Map<String, String> errors = new HashMap<>();
+        ex.getBindingResult().getAllErrors().forEach(error -> {
+            String clave = error instanceof FieldError fe ? fe.getField() : error.getObjectName();
+            errors.put(clave, error.getDefaultMessage());
+        });
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Datos no válidos");
+        problema.setProperty("errors", errors); // campo extra permitido por el RFC: mensaje de cada campo
+        return ResponseEntity.badRequest().body(problema);
     }
+
+    @ExceptionHandler(BusquedaInvalidaException.class)
+    public ResponseEntity<ProblemDetail> handleBusquedaInvalidaException(BusquedaInvalidaException ex) {
+        return problema(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ProblemDetail> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Cuerpo de la petición inválido");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleMethodArgumentTypeMismatchException(
+            MethodArgumentTypeMismatchException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Parámetro inválido");
+    }
+
+    @ExceptionHandler(DateTimeParseException.class)
+    public ResponseEntity<ProblemDetail> handleDateTimeParseException(DateTimeParseException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Fecha inválida");
+    }
+
+    @ExceptionHandler({ PropertyReferenceException.class, OrdenInvalidoException.class })
+    public ResponseEntity<ProblemDetail> handleOrdenInvalido(RuntimeException ex) {
+        return problema(HttpStatus.BAD_REQUEST, "Campo de ordenación inválido");
+    }
+
+    // --- 401 / 403: autenticación y permisos ---
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Object> handleAuthenticationException(AuthenticationException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "Credenciales incorrectas.");
-        return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
+    public ResponseEntity<ProblemDetail> handleAuthenticationException(AuthenticationException ex) {
+        return problema(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas.");
+    }
+
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<ProblemDetail> handleAccesoDenegadoException(AccesoDenegadoException ex) {
+        return problema(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Object> handleAccessDeniedException(AccessDeniedException ex){
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("message", "No tienes permiso para realizar esta acción.");
-        return new ResponseEntity<>(body, HttpStatus.FORBIDDEN);
+    public ResponseEntity<ProblemDetail> handleAccessDeniedException(AccessDeniedException ex) {
+        return problema(HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta acción.");
+    }
+
+    // --- 500: cualquier otro error (sin detalles internos hacia fuera) ---
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ProblemDetail> handleRuntimeException(RuntimeException ex) {
+        log.error("Error no controlado", ex);
+        return problema(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno");
     }
 }

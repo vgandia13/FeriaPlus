@@ -24,7 +24,8 @@ class GlobalExceptionHandlerTest {
                 .handleValidationExceptions(new MethodArgumentNotValidException(null, resultado));
 
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        var errores = (Map<String, String>) ((Map<String, Object>) respuesta.getBody()).get("errors");
+        assertThat(respuesta.getBody().getDetail()).isEqualTo("Datos no válidos");
+        var errores = (Map<String, String>) respuesta.getBody().getProperties().get("errors");
         assertThat(errores)
                 .containsEntry("email", "El email es obligatorio")
                 .containsEntry("usuario", "Las contraseñas no coinciden");

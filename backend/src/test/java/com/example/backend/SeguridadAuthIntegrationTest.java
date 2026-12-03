@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,7 +91,7 @@ class SeguridadAuthIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"admin@gmail.com\",\"password\":\"malmalmal\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Credenciales incorrectas."));
+                .andExpect(jsonPath("$.detail").value("Credenciales incorrectas."));
     }
 
     @Test
@@ -131,7 +132,7 @@ class SeguridadAuthIntegrationTest {
     void malEndpointDevuelveBadRequest() throws Exception {
         mockMvc.perform(get("/api/eventos/abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Parámetro inválido"));
+                .andExpect(jsonPath("$.detail").value("Parámetro inválido"));
     }
 
     @Test
@@ -218,7 +219,11 @@ class SeguridadAuthIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Hackeado")))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("No puedes editar este evento"));
+                .andExpect(jsonPath("$.detail").value("No puedes editar este evento"))
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Forbidden"))
+                .andExpect(jsonPath("$.instance").value("/api/eventos/" + idEventoDelSeeder()));
     }
 
     @Test
@@ -322,7 +327,7 @@ class SeguridadAuthIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(eventoJson("Intento")))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("No puedes editar este evento"));
+                .andExpect(jsonPath("$.detail").value("No puedes editar este evento"));
     }
 
     @Test
