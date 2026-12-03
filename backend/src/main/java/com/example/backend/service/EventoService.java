@@ -1,11 +1,12 @@
 package com.example.backend.service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
-import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,7 @@ public class EventoService {
 
     @Transactional(readOnly = true)
     public Page<EventoDTO> obtenerTodos(String nombre, Long categoriaId,
-        Double lat, Double lng, Double radioKm, Pageable pageable) {
+            Double lat, Double lng, Double radioKm, Pageable pageable) {
         for (Sort.Order orden : pageable.getSort()) {
             if (!CAMPOS_ORDEN.contains(orden.getProperty())) {
                 throw new OrdenInvalidoException("Campo de ordenacion inválido");
@@ -62,19 +63,19 @@ public class EventoService {
     @Transactional
     public EventoDTO guardar(EventoDTO eventoDTO, String email) {
         Usuario usuario = usuarioRepository.findByEmail(email)
-                                            .orElseThrow(() -> new UsuarioNoEncontradoException("No se ha encontrado el usuario"));
+                .orElseThrow(() -> new UsuarioNoEncontradoException("No se ha encontrado el usuario"));
         Evento evento = mapToEntity(eventoDTO);
         evento.setOrganizador(usuario);
         Evento nuevoEvento = eventoRepository.save(evento);
         return eventoMapper.toDTO(nuevoEvento);
     }
 
-    @Transactional 
-    public EventoDTO editar(Long id, EventoDTO dto, String email){
+    @Transactional
+    public EventoDTO editar(Long id, EventoDTO dto, String email) {
         Evento evento = eventoRepository.findById(id)
-                        .orElseThrow(() -> new EventoNoEncontradoException("No se ha encontrado el evento"));
+                .orElseThrow(() -> new EventoNoEncontradoException("No se ha encontrado el evento"));
         Usuario usuario = usuarioRepository.findByEmail(email)
-                                            .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
+                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
         boolean esAdmin = usuario.getRol() == Rol.ROLE_ADMIN;
         if (!esAdmin && (evento.getOrganizador() == null
                 || !evento.getOrganizador().getEmail().equals(email))) {
@@ -83,11 +84,11 @@ public class EventoService {
         evento.setNombre(dto.getNombre());
         evento.setDescripcion(dto.getDescripcion());
         evento.setFecha(LocalDate.parse(dto.getFecha(), java.time.format.DateTimeFormatter.ISO_LOCAL_DATE));
-        if(dto.getUbicacion() == null || dto.getUbicacion().getId() == null){
+        if (dto.getUbicacion() == null || dto.getUbicacion().getId() == null) {
             throw new UbicacionNoEncontradaException("Falta la ubicacion");
         }
         evento.setUbicacion(ubicacionRepository.findById(dto.getUbicacion().getId())
-            .orElseThrow(() -> new UbicacionNoEncontradaException("Ubicación no encontrada")));
+                .orElseThrow(() -> new UbicacionNoEncontradaException("Ubicación no encontrada")));
         evento.setCategoria(buscarCategoria(dto.getCategoriaId()));
         return eventoMapper.toDTO(eventoRepository.save(evento));
     }
@@ -99,10 +100,19 @@ public class EventoService {
                 .orElseThrow(() -> new EventoNoEncontradoException("Evento no encontrado"));
     }
 
+    @Transactional(readOnly = true)
+    public List<EventoDTO> listarDelOrganizador(String email) {
+        return eventoRepository.findByOrganizador_EmailOrderByFechaAsc(email).stream()
+                .map(eventoMapper::toDTO)
+                .toList();
+    }
+
     @Transactional
     public void inscribirUsuario(Long eventoId, String emailUsuario) {
-        Evento e = eventoRepository.findById(eventoId).orElseThrow(() -> new EventoNoEncontradoException("Evento no encontrado"));
-        Usuario u = usuarioRepository.findByEmail(emailUsuario).orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
+        Evento e = eventoRepository.findById(eventoId)
+                .orElseThrow(() -> new EventoNoEncontradoException("Evento no encontrado"));
+        Usuario u = usuarioRepository.findByEmail(emailUsuario)
+                .orElseThrow(() -> new UsuarioNoEncontradoException("Usuario no encontrado"));
 
         e.getAsistentes().add(u);
         eventoRepository.save(e);
@@ -114,7 +124,7 @@ public class EventoService {
             throw new UbicacionNoEncontradaException("Falta la ubicacion");
         }
         evento.setUbicacion(ubicacionRepository.findById(dto.getUbicacion().getId())
-            .orElseThrow(() -> new UbicacionNoEncontradaException("Ubicación no encontrada")));
+                .orElseThrow(() -> new UbicacionNoEncontradaException("Ubicación no encontrada")));
         evento.setCategoria(buscarCategoria(dto.getCategoriaId()));
         return evento;
     }

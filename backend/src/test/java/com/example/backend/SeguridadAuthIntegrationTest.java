@@ -355,6 +355,42 @@ class SeguridadAuthIntegrationTest {
     }
 
     @Test
+    void organizadorVeSoloSusEventos() throws Exception {
+        // Los 9 eventos del seeder son de organizador@gmail.com; "otro" no tiene
+        // ninguno
+        Usuario otro = new Usuario();
+        otro.setNombre("Otro Organizador");
+        otro.setEmail("otro@gmail.com");
+        otro.setPassword(passwordEncoder.encode("12345678"));
+        otro.setRol(Rol.ROLE_ORGANIZADOR);
+        usuarioRepository.save(otro);
+
+        mockMvc.perform(get("/api/organizador/eventos")
+                .header("Authorization", "Bearer " + login("organizador@gmail.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(9))
+                .andExpect(jsonPath("$[0].ubicacion.nombre").exists());
+
+        mockMvc.perform(get("/api/organizador/eventos")
+                .header("Authorization", "Bearer " + login("otro@gmail.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void visitanteNoVeEventosDeOrganizador() throws Exception {
+        mockMvc.perform(get("/api/organizador/eventos")
+                .header("Authorization", "Bearer " + login("carlos@gmail.com")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sinTokenNoVeEventosDeOrganizador() throws Exception {
+        mockMvc.perform(get("/api/organizador/eventos"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void losEventosDelSeederTienenCategoria() throws Exception {
         mockMvc.perform(get("/api/eventos"))
                 .andExpect(status().isOk())
@@ -402,7 +438,8 @@ class SeguridadAuthIntegrationTest {
                 .header("Authorization", "Bearer " + login("organizador@gmail.com"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Editado\",\"fecha\":\"2026-12-01\","
-                        + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":" + cultura + "}"))
+                        + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":"
+                        + cultura + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categoriaId").value(cultura));
     }

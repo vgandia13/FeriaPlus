@@ -23,4 +23,8 @@ public interface EventoRepository extends JpaRepository<Evento, Long>, JpaSpecif
     @Override
     @EntityGraph(attributePaths = { "ubicacion", "categoria", "organizador" })
     Page<Evento> findAll(Specification<Evento> spec, Pageable pageable);
+
+    // Panel de organizador: sus eventos, los más próximos primero
+    @EntityGraph(attributePaths = { "ubicacion", "categoria", "organizador" })
+    List<Evento> findByOrganizador_EmailOrderByFechaAsc(String email);
 }
