@@ -27,7 +27,7 @@ docker compose up --build   # prueba integrada con MySQL
 | `.\mvnw.cmd verify` (backend)                                             | ✅ 60 tests (47 de integración + 13 unitarios), comprobado el 2026-12-03                                                                                                                                                          |
 | `npm run lint` / `npm run build` (frontend)                               | ✅ 0 errores (bundle inicial de 402 kB tras 4.6); `npx vitest run`: 8 tests                                                                                                                                                                  |
 | `npm audit` raíz                                                          | ✅ 0 vulnerabilidades                                                                                                                                                                                                             |
-| `npm audit` frontend                                                      | ⚠️ 12 (2 bajas + 10 moderadas, 2026-11-12), solo en herramientas de desarrollo y sin arreglo publicado (ver 5.17 en `MEJORAS.md`). **No usar `npm audit fix --force`**: baja `shadcn` a 1.0 y `typescript-eslint` a 8.14 y rompe build y lint |
+| `npm audit` frontend                                                      | ✅ 0 vulnerabilidades (2026-12-03, tras `shadcn` 4.24)                                                                                                                                                                            |
 
 ---
 
