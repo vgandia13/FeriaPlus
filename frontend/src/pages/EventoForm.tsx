@@ -1,5 +1,6 @@
 import { useEffect, useState, FormEvent } from "react";
 import { toast } from "sonner";
+import { mensajeDeError } from "@/lib/errores";
 import { EventoService } from "@/services/eventoService";
 import { UbicacionService } from "@/services/ubicacionService";
 import { CategoriaService } from "@/services/categoriaService";
@@ -60,7 +61,7 @@ const EventoForm = ({ evento, onSuccess }: EventoFormProps) => {
       onSuccess();
     } catch (error) {
       console.error(error);
-      toast.error("No se pudo guardar el evento.");
+      toast.error(mensajeDeError(error, "No se pudo guardar el evento."));
     } finally {
       setGuardando(false);
     }
