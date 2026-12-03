@@ -12,8 +12,7 @@
 | Apartado | Rama | Puntos |
 |---|---|---|
 | Tests y CI | rama nueva (`test/unitarios` cerró 4.15 y 4.14) | 2 |
-| Limpieza y dependencias | rama nueva (`chore/limpieza-backend` y `refactor/mapstruct` cerraron el resto) | 4 |
-| Panel de organizador | `feature/panel-organizador` | 1 |
+| Limpieza y dependencias | rama nueva (`chore/limpieza-backend` y `refactor/mapstruct` cerraron el resto) | 3 |
 | JWT en cookie `HttpOnly` (guía) | `feature/auth-cookie` | 1 |
 | Login con Google (guía, requiere 5.20) | `feature/google-login` | 1 |
 | Opcionales para el TFG | sin rama | 6 |
@@ -46,16 +45,6 @@
   - **Problema:** `B/exception/GlobalExceptionHandler.java` devuelve `Map<String,Object>` con un formato propio.
   - **Solución:**
     - **A)** Devolver `ProblemDetail` (`{type,title,status,detail}`) y que el frontend lea `detail` (4.4 se resolvió dejando el mensaje de cada página; con `detail` se podrían mostrar mensajes más concretos del backend).
-
----
-
-## 6️⃣ Rama `feature/panel-organizador`
-
-- [ ] **4.3 Rutas de organizador pendientes**
-  - **Problema:** `frontend/src/App.tsx:31` (TODO). No hay ninguna pantalla para que un organizador cree o edite eventos.
-  - **Solución:**
-    - **A)** Ruta `/organizador` protegida con `allowedRoles={["ROLE_ORGANIZADOR"]}`, que liste sus eventos y permita crear/editar (requiere el `PUT` de 1.6 y la asignación del organizador de 1.4).
-    - **Backend hecho** en `feature/organizador-backend`: `GET /api/ubicaciones` público (para el desplegable de ubicación; antigua 4.16 de `ERRORES.md`) y `GET /api/organizador/eventos` con los eventos del organizador del token. Falta el frontend en `feature/panel-organizador`.
 
 ---
 

@@ -13,6 +13,7 @@ import { lazy } from "react";
 const EventPage = lazy(() => import("./pages/EventPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const OrganizadorPage = lazy(() => import("./pages/OrganizadorPage"));
 
 function App() {
   return (
@@ -28,7 +29,11 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardPage />} />
           </Route>
-          {/*TODO: rutas para organizadores y admin */}
+          <Route
+            element={<ProtectedRoute allowedRoles={[Rol.ROLE_ORGANIZADOR]} />}
+          >
+            <Route path="/organizador" element={<OrganizadorPage />} />
+          </Route>
           {/* Ruta de admin */}
           <Route element={<ProtectedRoute allowedRoles={[Rol.ROLE_ADMIN]} />}>
             <Route path="/admin" element={<AdminPage />} />

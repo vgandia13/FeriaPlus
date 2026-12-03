@@ -34,4 +34,16 @@ export const EventoService = {
     const response = await api.post<EventoDTO>('/eventos', evento);
     return response.data;
   },
+
+  // Requiere ser el organizador del evento (o admin); el backend lo comprueba
+  update: async (id: number, evento: EventoDTO): Promise<EventoDTO> => {
+    const response = await api.put<EventoDTO>(`/eventos/${id}`, evento);
+    return response.data;
+  },
+
+  // Eventos del organizador logueado (GET /api/organizador/eventos)
+  misEventos: async (): Promise<EventoDTO[]> => {
+    const response = await api.get<EventoDTO[]>('/organizador/eventos');
+    return response.data;
+  },
 };

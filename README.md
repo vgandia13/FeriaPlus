@@ -57,8 +57,9 @@ El proyecto se basa en una arquitectura desacoplada entre cliente y servidor med
   - `ROLE_ADMIN`: Gestión completa de usuarios y contenido.
 - **Gestión de eventos**: Listado paginado, búsqueda por nombre, detalle de evento con mapa de ubicación y sistema de inscripción.
 - **Dashboard personal**: Vista de reservas, reseñas y eventos a los que el usuario asiste.
+- **Panel de organizador** (`/organizador`): El organizador ve sus eventos y los crea o edita (nombre, fecha, ubicación, categoría e imagen).
 - **Interfaz adaptable**: Diseño responsive y soporte nativo para modo oscuro/claro.
-- **Datos de prueba automáticos**: El backend puebla la base de datos en el primer arranque con 4 usuarios, 9 ubicaciones y 9 eventos de ejemplo.
+- **Datos de prueba automáticos**: El backend puebla la base de datos en el primer arranque con 4 usuarios, 9 ubicaciones, 6 categorías y 9 eventos de ejemplo. Si la base de datos ya tenía datos pero ninguna categoría (anterior a las categorías), crea solo las 6 categorías.
 
 ---
 
@@ -137,7 +138,7 @@ El proceso tarda varios minutos la primera vez porque compila el backend con Mav
 **4. Espera a que aparezca este mensaje en los logs:**
 
 ```
-Base de datos poblada con éxito: 1 Organizador, 1 admin, 1 Expositor, 1 Visitante, 9 Ubicaciones y 9 Eventos de prueba.
+Base de datos poblada con éxito: 1 Organizador, 1 admin, 1 Expositor, 1 Visitante, 9 Ubicaciones, 6 categorías y 9 Eventos de prueba.
 ```
 
 **5. Accede a la aplicación:**
