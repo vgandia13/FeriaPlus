@@ -1,14 +1,12 @@
 package com.example.backend;
 
-import com.example.backend.model.Rol;
-import com.example.backend.model.Usuario;
-import com.example.backend.model.Evento;
-import com.example.backend.model.Ubicacion;
-import com.example.backend.repository.CategoriaRepository;
-import com.example.backend.repository.EventoRepository;
-import com.example.backend.repository.UsuarioRepository;
-import com.example.backend.repository.UbicacionRepository;
-import com.jayway.jsonpath.JsonPath;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,15 +17,22 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.example.backend.model.Evento;
+import com.example.backend.model.Rol;
+import com.example.backend.model.Ubicacion;
+import com.example.backend.model.Usuario;
+import com.example.backend.repository.CategoriaRepository;
+import com.example.backend.repository.EventoRepository;
+import com.example.backend.repository.UbicacionRepository;
+import com.example.backend.repository.UsuarioRepository;
+import com.jayway.jsonpath.JsonPath;
 
-@SpringBootTest 
-@AutoConfigureMockMvc 
+@SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 class SeguridadAuthIntegrationTest {
-    @Autowired 
+    @Autowired
     private MockMvc mockMvc;
 
     @Autowired
@@ -36,13 +41,13 @@ class SeguridadAuthIntegrationTest {
     @Autowired
     private EventoRepository eventoRepository;
 
-    @Autowired 
+    @Autowired
     private UbicacionRepository ubicacionRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Autowired 
+    @Autowired
     private CategoriaRepository categoriaRepository;
 
     private Long idCategoria(String nombre) {
@@ -53,8 +58,8 @@ class SeguridadAuthIntegrationTest {
 
     private String login(String email) throws Exception {
         String json = mockMvc.perform(post("/api/auth/login")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"email\":\""+ email + "\",\"password\":\"12345678\"}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"12345678\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(json, "$.token");
@@ -71,7 +76,7 @@ class SeguridadAuthIntegrationTest {
 
     private String eventoJson(String nombre, String fecha, Long ubicacionId) {
         return "{\"nombre\":\"" + nombre + "\",\"fecha\":\"" + fecha + "\","
-            + "\"ubicacion\":{\"id\":" + ubicacionId + "}}";
+                + "\"ubicacion\":{\"id\":" + ubicacionId + "}}";
     }
 
     private String eventoJson(String nombre) {
@@ -82,8 +87,8 @@ class SeguridadAuthIntegrationTest {
     @Test
     void loginConContrasenaIncorrectaDa401() throws Exception {
         mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"admin@gmail.com\",\"password\":\"malmalmal\"}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"admin@gmail.com\",\"password\":\"malmalmal\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Credenciales incorrectas."));
     }
@@ -91,28 +96,28 @@ class SeguridadAuthIntegrationTest {
     @Test
     void organizadorNoEntraEnAdmin() throws Exception {
         mockMvc.perform(get("/api/admin/usuarios")
-                        .header("Authorization", "Bearer "+login("organizador@gmail.com")))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void noSeBorraUnUsuarioConEventos() throws Exception {
         mockMvc.perform(delete("/api/admin/usuarios/" + idDe("organizador@gmail.com"))
-                        .header("Authorization", "Bearer " + login("admin@gmail.com")))
+                .header("Authorization", "Bearer " + login("admin@gmail.com")))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void sePuedeEntrarEnEventosConTokenFalso() throws Exception {
         mockMvc.perform(get("/api/eventos")
-                        .header("Authorization", "Bearer tokenfalso"))
+                .header("Authorization", "Bearer tokenfalso"))
                 .andExpect(status().isOk());
     }
 
     @Test
     void tokenFalsoNoEntraEnAdmin() throws Exception {
         mockMvc.perform(get("/api/admin/usuarios")
-                        .header("Authorization", "Bearer tokenfalso"))
+                .header("Authorization", "Bearer tokenfalso"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -150,50 +155,52 @@ class SeguridadAuthIntegrationTest {
     @Test
     void loginConContenidoRotoDaBadRequest() throws Exception {
         mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{roto"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{roto"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void noPermiteRegistrarComoAdmin() throws Exception {
         mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Juanito\",\"email\":\"exploiter@gmail.com\",\"password\":\"malmalmal\",\"rol\":\"ROLE_ADMIN\"}"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        "{\"nombre\":\"Juanito\",\"email\":\"exploiter@gmail.com\",\"password\":\"malmalmal\",\"rol\":\"ROLE_ADMIN\"}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void adminNoEditaUsuarioSinRol() throws Exception {
         mockMvc.perform(put("/api/admin/usuarios/" + idDe("carlos@gmail.com"))
-                        .header("Authorization", "Bearer " + login("admin@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Juanito\",\"email\":\"carlos@gmail.com\"}"))
+                .header("Authorization", "Bearer " + login("admin@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Juanito\",\"email\":\"carlos@gmail.com\"}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void noSeBorraAdmin() throws Exception {
         mockMvc.perform(delete("/api/admin/usuarios/" + idDe("admin@gmail.com"))
-                        .header("Authorization", "Bearer " + login("admin@gmail.com")))
+                .header("Authorization", "Bearer " + login("admin@gmail.com")))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void rechazaContrasenaMalaAlActualizar() throws Exception {
         mockMvc.perform(put("/api/perfil/me")
-                        .header("Authorization", "Bearer " + login("carlos@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Carlos\",\"email\":\"carlos@gmail.com\",\"oldPassword\":\"contrasenaMala\",\"newPassword\":\"contrasenaNueva\"}"))
+                .header("Authorization", "Bearer " + login("carlos@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                        "{\"nombre\":\"Carlos\",\"email\":\"carlos@gmail.com\",\"oldPassword\":\"contrasenaMala\",\"newPassword\":\"contrasenaNueva\"}"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void visitanteNoEditaEventos() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                        .header("Authorization", "Bearer " + login("carlos@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Hackeado")))
+                .header("Authorization", "Bearer " + login("carlos@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Hackeado")))
                 .andExpect(status().isForbidden());
     }
 
@@ -207,9 +214,9 @@ class SeguridadAuthIntegrationTest {
         usuarioRepository.save(otro);
 
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                        .header("Authorization", "Bearer " + login("otro@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Hackeado")))
+                .header("Authorization", "Bearer " + login("otro@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Hackeado")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("No puedes editar este evento"));
     }
@@ -217,9 +224,9 @@ class SeguridadAuthIntegrationTest {
     @Test
     void organizadorEditaSuEvento() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Nombre editado")))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Nombre editado")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Nombre editado"));
     }
@@ -228,24 +235,24 @@ class SeguridadAuthIntegrationTest {
     void organizadorNoUsaOtroUsuarioComoOrganizador() throws Exception {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         mockMvc.perform(post("/api/eventos")
-                    .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"nombre\":\"EventoMalicioso\",\"fecha\":\"2026-12-01\","
-                            + "\"ubicacion\":{\"id\":\"" + ubicacionId + "\"},"
-                            + "\"organizadorId\":" + idDe("carlos@gmail.com") + "}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.organizadorId").value(idDe("organizador@gmail.com")));
-    }   
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"EventoMalicioso\",\"fecha\":\"2026-12-01\","
+                        + "\"ubicacion\":{\"id\":\"" + ubicacionId + "\"},"
+                        + "\"organizadorId\":" + idDe("carlos@gmail.com") + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.organizadorId").value(idDe("organizador@gmail.com")));
+    }
 
-    @Test 
+    @Test
     void seRechazaUbicacionNoExistenteAlCrearEvento() throws Exception {
         mockMvc.perform(post("/api/eventos")
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"EventoTest\",\"fecha\":\"2026-12-01\","
-                            + "\"ubicacion\":{\"id\":\"" + 999 + "\"},"
-                            + "\"organizadorId\":" + idDe("organizador@gmail.com") + "}"))
-            .andExpect(status().isNotFound());
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"EventoTest\",\"fecha\":\"2026-12-01\","
+                        + "\"ubicacion\":{\"id\":\"" + 999 + "\"},"
+                        + "\"organizadorId\":" + idDe("organizador@gmail.com") + "}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -259,24 +266,24 @@ class SeguridadAuthIntegrationTest {
     @Test
     void noSeCambiaEmailSinContrasena() throws Exception {
         mockMvc.perform(put("/api/perfil/me")
-                        .header("Authorization", "Bearer " + login("carlos@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Carlos\",\"email\":\"carlos_nuevo@gmail.com\"}"))
+                .header("Authorization", "Bearer " + login("carlos@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Carlos\",\"email\":\"carlos_nuevo@gmail.com\"}"))
                 .andExpect(status().isForbidden());
     }
 
-    @Test 
+    @Test
     void putCambiaFechaYUbicacion() throws Exception {
         Evento evento = eventoRepository.findAll().get(0);
         Long otraUbicacionId = ubicacionRepository.findAll().stream()
-            .map(Ubicacion::getId)
-            .filter(uid -> !uid.equals(evento.getUbicacion().getId()))
-            .findFirst().orElseThrow();
+                .map(Ubicacion::getId)
+                .filter(uid -> !uid.equals(evento.getUbicacion().getId()))
+                .findFirst().orElseThrow();
 
         mockMvc.perform(put("/api/eventos/" + evento.getId())
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Evento editado", "2030-01-01", otraUbicacionId)))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Evento editado", "2030-01-01", otraUbicacionId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fecha").value("2030-01-01"))
                 .andExpect(jsonPath("$.ubicacion.id").value(otraUbicacionId));
@@ -285,21 +292,21 @@ class SeguridadAuthIntegrationTest {
     @Test
     void putConUbicacionInexistenteDa404() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Evento", "2030-01-01", 999999L)))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Evento", "2030-01-01", 999999L)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void putSinIdDeUbicacionDa404() throws Exception {
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                    .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"nombre\":\"Evento\",\"fecha\":\"2030-01-01\",\"ubicacion\":{}}"))
-            .andExpect(status().isNotFound());
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Evento\",\"fecha\":\"2030-01-01\",\"ubicacion\":{}}"))
+                .andExpect(status().isNotFound());
     }
-    
+
     private Long crearEventoSinOrganizador() {
         Evento huerfano = new Evento();
         huerfano.setNombre("Evento huérfano");
@@ -311,9 +318,9 @@ class SeguridadAuthIntegrationTest {
     @Test
     void organizadorNoEditaEventoSinOrganizador() throws Exception {
         mockMvc.perform(put("/api/eventos/" + crearEventoSinOrganizador())
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Intento")))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Intento")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("No puedes editar este evento"));
     }
@@ -321,9 +328,9 @@ class SeguridadAuthIntegrationTest {
     @Test
     void adminSiEditaEventoSinOrganizador() throws Exception {
         mockMvc.perform(put("/api/eventos/" + crearEventoSinOrganizador())
-                        .header("Authorization", "Bearer " + login("admin@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(eventoJson("Editado por admin")))
+                .header("Authorization", "Bearer " + login("admin@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(eventoJson("Editado por admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Editado por admin"));
     }
@@ -334,6 +341,17 @@ class SeguridadAuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(6))
                 .andExpect(jsonPath("$[0].nombre").value("Artesanía"));
+    }
+
+    @Test
+    void lasUbicacionesSonPublicasYVienenOrdenadas() throws Exception {
+        // El DataSeeder crea 9 ubicaciones; "Centro Cívico" es la primera por orden
+        // alfabético
+        mockMvc.perform(get("/api/ubicaciones"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(9))
+                .andExpect(jsonPath("$[0].nombre").value("Centro Cívico"))
+                .andExpect(jsonPath("$[0].latitud").exists());
     }
 
     @Test
@@ -353,8 +371,8 @@ class SeguridadAuthIntegrationTest {
     @Test
     void nombreYCategoriaSeCombinan() throws Exception {
         mockMvc.perform(get("/api/eventos")
-                        .param("nombre", "tejedores")
-                        .param("categoriaId", idCategoria("Artesanía").toString()))
+                .param("nombre", "tejedores")
+                .param("categoriaId", idCategoria("Artesanía").toString()))
                 .andExpect(jsonPath("$.page.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].nombre").value("Encuentro de Tejedores"));
     }
@@ -369,10 +387,10 @@ class SeguridadAuthIntegrationTest {
     void crearEventoConCategoriaInexistenteDa404() throws Exception {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         mockMvc.perform(post("/api/eventos")
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Con categoria falsa\",\"fecha\":\"2026-12-01\","
-                                + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":9999}"))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Con categoria falsa\",\"fecha\":\"2026-12-01\","
+                        + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":9999}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -381,10 +399,10 @@ class SeguridadAuthIntegrationTest {
         Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
         Long cultura = idCategoria("Cultura");
         mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
-                        .header("Authorization", "Bearer " + login("organizador@gmail.com"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Editado\",\"fecha\":\"2026-12-01\","
-                                + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":" + cultura + "}"))
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Editado\",\"fecha\":\"2026-12-01\","
+                        + "\"ubicacion\":{\"id\":" + ubicacionId + "},\"categoriaId\":" + cultura + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categoriaId").value(cultura));
     }
@@ -394,7 +412,7 @@ class SeguridadAuthIntegrationTest {
     @Test
     void cercaDeMadridSoloDevuelveLosDeMadrid() throws Exception {
         mockMvc.perform(get("/api/eventos")
-                        .param("lat", "40.4168").param("lng", "-3.7038").param("radioKm", "50"))
+                .param("lat", "40.4168").param("lng", "-3.7038").param("radioKm", "50"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements").value(2));
     }
@@ -403,16 +421,17 @@ class SeguridadAuthIntegrationTest {
     void elPropioPuntoDelEventoEntraEnElRadio() throws Exception {
         // Coordenadas exactas de "Recinto Ferial" (Sevilla): distancia 0
         mockMvc.perform(get("/api/eventos")
-                        .param("lat", "37.382").param("lng", "-5.973").param("radioKm", "1"))
+                .param("lat", "37.382").param("lng", "-5.973").param("radioKm", "1"))
                 .andExpect(jsonPath("$.page.totalElements").value(1));
     }
 
     @Test
     void cercaniaSeCombinaConCategoria() throws Exception {
-        // Valencia, 20 km: 5 eventos; de ellos, Tecnología solo "Tech & Startup Hub" y "Eco-Mobility Expo"
+        // Valencia, 20 km: 5 eventos; de ellos, Tecnología solo "Tech & Startup Hub" y
+        // "Eco-Mobility Expo"
         mockMvc.perform(get("/api/eventos")
-                        .param("lat", "39.4699").param("lng", "-0.3763").param("radioKm", "20")
-                        .param("categoriaId", idCategoria("Tecnología").toString()))
+                .param("lat", "39.4699").param("lng", "-0.3763").param("radioKm", "20")
+                .param("categoriaId", idCategoria("Tecnología").toString()))
                 .andExpect(jsonPath("$.page.totalElements").value(2));
     }
 
@@ -425,14 +444,14 @@ class SeguridadAuthIntegrationTest {
     @Test
     void latitudFueraDeRangoDa400() throws Exception {
         mockMvc.perform(get("/api/eventos")
-                        .param("lat", "100").param("lng", "-3.7").param("radioKm", "10"))
+                .param("lat", "100").param("lng", "-3.7").param("radioKm", "10"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void radioDemasiadoGrandeDa400() throws Exception {
         mockMvc.perform(get("/api/eventos")
-                        .param("lat", "40.4").param("lng", "-3.7").param("radioKm", "5000"))
+                .param("lat", "40.4").param("lng", "-3.7").param("radioKm", "5000"))
                 .andExpect(status().isBadRequest());
     }
 
