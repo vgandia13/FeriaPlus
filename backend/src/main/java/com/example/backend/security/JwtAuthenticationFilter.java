@@ -1,9 +1,7 @@
 package com.example.backend.security;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -11,7 +9,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import java.io.IOException;
+import org.springframework.web.util.WebUtils;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -30,13 +34,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        // Obtener el token del header "Authorization"
-        String header = request.getHeader("Authorization");
+        // El navegador envía el token en la cookie HttpOnly "token" (5.20).
+        // La cabecera "Authorization: Bearer" se mantiene para Swagger y los tests.
         String token = null;
+        Cookie cookie = WebUtils.getCookie(request, "token");
+        String header = request.getHeader("Authorization");
+        if (cookie != null) {
+            token = cookie.getValue();
+        } else if (header != null && header.startsWith("Bearer ")) {
+            token = header.substring(7); // Quitamos "Bearer " para quedarnos solo con el código
+        }
         Long usuarioId = null;
 
-        if (header != null && header.startsWith("Bearer ")) {
-            token = header.substring(7); // Quitamos "Bearer " para quedarnos solo con el código
+        if (token != null) {
             try {
                 if (jwtUtils.validateToken(token)) {
                     usuarioId = jwtUtils.getUsuarioIdFromToken(token);
