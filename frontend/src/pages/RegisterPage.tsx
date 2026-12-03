@@ -22,6 +22,7 @@ import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
 import { Rol } from "@/types/Rol";
 import { useNavigate } from "react-router-dom";
 import { Label } from "@/components/ui/label";
+import { mensajeDeError } from "@/lib/errores";
 
 const RegisterPage = () => {
   const navigate = useNavigate();
@@ -62,7 +63,10 @@ const RegisterPage = () => {
     } catch (error) {
       console.error("Error en el registro:", error);
       toast.error("Error en el registro", {
-        description: "Compruebe los campos e intente nuevamente",
+        description: mensajeDeError(
+          error,
+          "Compruebe los campos e intente nuevamente",
+        ),
       });
     } finally {
       setIsLoading(false);

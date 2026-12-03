@@ -12,7 +12,7 @@
 | Apartado | Rama | Puntos |
 |---|---|---|
 | Tests y CI | rama nueva (`test/unitarios` cerró 4.15 y 4.14) | 2 |
-| Limpieza y dependencias | rama nueva (`chore/limpieza-backend` y `refactor/mapstruct` cerraron el resto) | 3 |
+| Limpieza y dependencias | rama nueva (`chore/limpieza-backend` y `refactor/mapstruct` cerraron el resto) | 2 |
 | JWT en cookie `HttpOnly` (guía) | `feature/auth-cookie` | 1 |
 | Login con Google (guía, requiere 5.20) | `feature/google-login` | 1 |
 | Opcionales para el TFG | sin rama | 6 |
@@ -29,7 +29,7 @@
 
 ## 5️⃣ Limpieza y dependencias
 
-> `chore/limpieza-backend` cerró la limpieza pequeña y `refactor/mapstruct` cerró 5.25 y `perf/n-mas-1-eventos` cerró 5.26 (listar eventos: de 26 consultas a 2). Quedan 5.17 (esperar a TS 7), 5.8 y 5.5.
+> `chore/limpieza-backend` cerró la limpieza pequeña y `refactor/mapstruct` cerró 5.25 y `perf/n-mas-1-eventos` cerró 5.26 (listar eventos: de 26 consultas a 2) y `feature/problem-detail` cerró 5.5 (errores en formato RFC 9457). Quedan 5.17 (esperar a TS 7) y 5.8.
 
 - [ ] **5.17 🟢 TypeScript 7 pendiente**
   - **Problema:** (2026-11-12) menores al día; `@types/node` 26, `eslint` 10 y `concurrently` 10 actualizados; `react-day-picker` se quitó junto con `ui/calendar.tsx`, que no se usaba (la 10 rompía ese componente). Solo queda **`typescript` 6 → 7**: `typescript-eslint` 8.72 exige TS < 6.1 y con la 7 el lint falla ("typescript-eslint does not support TS 7.0").
@@ -40,11 +40,6 @@
   - **Problema:** nada avisa de NPE como las de 2.3 (`getRol().name()`) y 2.8 (`fecha` null) antes de ejecutar.
   - **Solución:**
     - **A)** `@NullMarked` en `package-info.java` de cada paquete y `@Nullable` donde proceda.
-
-- [ ] **5.5 🟢 `ProblemDetail` (RFC 9457) para los errores** (si no se hizo en la rama 1)
-  - **Problema:** `B/exception/GlobalExceptionHandler.java` devuelve `Map<String,Object>` con un formato propio.
-  - **Solución:**
-    - **A)** Devolver `ProblemDetail` (`{type,title,status,detail}`) y que el frontend lea `detail` (4.4 se resolvió dejando el mensaje de cada página; con `detail` se podrían mostrar mensajes más concretos del backend).
 
 ---
 
