@@ -37,6 +37,7 @@ const Navbar = () => {
     : "?";
 
   const esAdmin = isLogged && usuario?.rol === "ROLE_ADMIN";
+  const esOrganizador = isLogged && usuario?.rol === "ROLE_ORGANIZADOR";
   const conSesion = isLogged && usuario;
 
   // Enlaces principales: los mismos en escritorio y en el menú móvil
@@ -44,6 +45,7 @@ const Navbar = () => {
     { to: "/", texto: "Home" },
     { to: "/events", texto: "Eventos" },
     ...(esAdmin ? [{ to: "/admin", texto: "Admin" }] : []),
+    ...(esOrganizador ? [{ to: "/organizador", texto: "Mis eventos" }] : []),
   ];
 
   return (
@@ -140,7 +142,11 @@ const Navbar = () => {
             aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
             onClick={() => setMenuAbierto((abierto) => !abierto)}
           >
-            {menuAbierto ? <X className="size-6" /> : <Menu className="size-6" />}
+            {menuAbierto ? (
+              <X className="size-6" />
+            ) : (
+              <Menu className="size-6" />
+            )}
           </button>
         </div>
       </nav>
@@ -169,7 +175,9 @@ const Navbar = () => {
                 <Link
                   to="/dashboard"
                   onClick={cerrarMenu}
-                  aria-current={location.pathname === "/dashboard" ? "page" : undefined}
+                  aria-current={
+                    location.pathname === "/dashboard" ? "page" : undefined
+                  }
                   className={`flex items-center min-h-11 px-3 rounded-md text-base ${isActive("/dashboard")}`}
                 >
                   Mi panel
