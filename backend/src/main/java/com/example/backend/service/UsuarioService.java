@@ -1,5 +1,7 @@
 package com.example.backend.service;
 
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -78,6 +80,24 @@ public class UsuarioService {
         return usuarioMapper.toResponseDTO(usuario);
     }
 
+    // Login con Google (5.21): si el email ya existe se vincula a esa cuenta
+    // (opción A);
+    // el controlador solo llega aquí con email_verified = true
+    @Transactional
+    public UsuarioResponseDTO obtenerOCrearUsuarioGoogle(String email, String nombre) {
+        Usuario usuario = usuarioRepository.findByEmail(email).orElseGet(() -> {
+            Usuario nuevo = new Usuario();
+            nuevo.setEmail(email);
+            // El claim "name" de Google puede venir vacío y nombre es @NotBlank
+            nuevo.setNombre(nombre != null && !nombre.isBlank() ? nombre : email.substring(0, email.indexOf('@')));
+            nuevo.setRol(Rol.ROLE_VISITANTE);
+            // Aleatoria y encriptada: nadie la conoce, así que nadie entra con contraseña
+            nuevo.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            return usuarioRepository.save(nuevo);
+        });
+        return usuarioMapper.toResponseDTO(usuario);
+    }
+
     @Transactional(readOnly = true)
     public DashboardDTO obtenerDatosDashboard(String email) {
         Usuario usuario = usuarioRepository.findByEmail(email)
@@ -87,14 +107,14 @@ public class UsuarioService {
         dashboard.setUsuario(usuarioMapper.toResponseDTO(usuario));
 
         dashboard.setResenas(resenaRepository.findByUsuarioId(usuario.getId()).stream()
-            .map(resenaMapper::toDTO).toList());
+                .map(resenaMapper::toDTO).toList());
         dashboard.setReservas(reservaRepository.findByExpositorId(usuario.getId()).stream()
-            .map(reservaMapper::toDTO).toList());
+                .map(reservaMapper::toDTO).toList());
         dashboard.setEventosAsistidos(eventoRepository.findByAsistentes_Id(usuario.getId()).stream()
-            .map(eventoMapper::toResumenDTO).toList());
+                .map(eventoMapper::toResumenDTO).toList());
         dashboard.setPuestos(puestoRepository.findPuestosByExpositorId(usuario.getId()).stream()
-            .map(puestoMapper::toDTO).toList());
-            
+                .map(puestoMapper::toDTO).toList());
+
         return dashboard;
     }
 
@@ -109,8 +129,8 @@ public class UsuarioService {
             if (usuarioRepository.existsByEmail(actualizacionDTO.getEmail())) {
                 throw new EmailRegistradoException("El email ya está registrado");
             }
-            if(actualizacionDTO.getOldPassword() == null 
-                || !passwordEncoder.matches(actualizacionDTO.getOldPassword(), usuario.getPassword()) ) {
+            if (actualizacionDTO.getOldPassword() == null
+                    || !passwordEncoder.matches(actualizacionDTO.getOldPassword(), usuario.getPassword())) {
                 throw new AccesoDenegadoException("La contraseña no es correcta");
             }
             usuario.setEmail(actualizacionDTO.getEmail());
@@ -124,7 +144,7 @@ public class UsuarioService {
         // 3. Actualización de contraseña (solo si se envía una nueva)
         if (actualizacionDTO.getNewPassword() != null && !actualizacionDTO.getNewPassword().isBlank()) {
             if (actualizacionDTO.getOldPassword() == null
-                || !passwordEncoder.matches(actualizacionDTO.getOldPassword(), usuario.getPassword())) {
+                    || !passwordEncoder.matches(actualizacionDTO.getOldPassword(), usuario.getPassword())) {
                 throw new AccesoDenegadoException("La contraseña actual no es correcta");
             }
             usuario.setPassword(passwordEncoder.encode(actualizacionDTO.getNewPassword()));
@@ -160,11 +180,12 @@ public class UsuarioService {
 
     public void eliminarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
-            .orElseThrow(() -> new UsuarioNoEncontradoException("No existe usuario con ese ID"));
+                .orElseThrow(() -> new UsuarioNoEncontradoException("No existe usuario con ese ID"));
         if (usuario.getRol() == Rol.ROLE_ADMIN) {
             throw new AccesoDenegadoException("No puedes eliminar a un administrador");
         }
-        if(eventoRepository.existsByAsistentes_Id(id) || eventoRepository.existsByOrganizadorId(id) || reservaRepository.existsByExpositorId(id) || resenaRepository.existsByUsuarioId(id)){
+        if (eventoRepository.existsByAsistentes_Id(id) || eventoRepository.existsByOrganizadorId(id)
+                || reservaRepository.existsByExpositorId(id) || resenaRepository.existsByUsuarioId(id)) {
             throw new UsuarioConDatosException("No se puede eliminar: el usuario tiene eventos, reservas o reseñas");
         }
         usuarioRepository.delete(usuario);

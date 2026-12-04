@@ -144,7 +144,7 @@ El token de Google se usa **una vez** para saber quién es el usuario. No se gua
   if (idToken == null || !Boolean.TRUE.equals(idToken.getPayload().getEmailVerified()))
       throw new BadCredentialsException("Token de Google no válido");
   ```
-  Luego `usuarioService.obtenerOCrearUsuarioGoogle(...)`. `jwtUtils.generateToken` pide un `Authentication` y aquí no hay `AuthenticationManager`: créalo con `userDetailsService.loadUserById(id)` y `new UsernamePasswordAuthenticationToken(ud, null, ud.getAuthorities())`, que es el mismo patrón que `JwtAuthenticationFilter.java:52-57`. Saca a un método privado lo que comparte con `login` (cookie + mapa `usuario`), para que las dos respuestas sean idénticas.
+  Luego `usuarioService.obtenerOCrearUsuarioGoogle(...)`. `jwtUtils.generateToken(usuario.getId())` solo necesita el id (desde 5.20), así que no hace falta `AuthenticationManager`. La cookie (`cookieToken`) y el mapa (`datosUsuario`) ya son métodos privados de `AuthController`: reúsalos para que la respuesta sea idéntica a la de `login`.
 - **Por qué `BadCredentialsException`:** es una `AuthenticationException` y tu handler ya responde 401 (2.1).
 - **Errores de red:** `verify` lanza `IOException` si no puede descargar las claves (contenedor sin internet). Hoy acabaría en el 500 genérico "Error interno". Mira los logs.
 - **Por qué devolver nuestro JWT y no el de Google:** el de Google caduca en una hora, su `aud` es el Client ID, tu filtro solo valida tokens firmados con tu clave, y el rol vive en tu base de datos.
