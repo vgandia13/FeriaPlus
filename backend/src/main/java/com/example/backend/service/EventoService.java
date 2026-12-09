@@ -83,6 +83,7 @@ public class EventoService {
         }
         evento.setNombre(dto.getNombre());
         evento.setDescripcion(dto.getDescripcion());
+        evento.setImagenUrl(dto.getImagenUrl());
         evento.setFecha(LocalDate.parse(dto.getFecha(), java.time.format.DateTimeFormatter.ISO_LOCAL_DATE));
         if (dto.getUbicacion() == null || dto.getUbicacion().getId() == null) {
             throw new UbicacionNoEncontradaException("Falta la ubicacion");

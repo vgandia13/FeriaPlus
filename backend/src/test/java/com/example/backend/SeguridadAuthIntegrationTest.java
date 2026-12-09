@@ -474,6 +474,20 @@ class SeguridadAuthIntegrationTest {
                 .andExpect(jsonPath("$.categoriaId").value(cultura));
     }
 
+    @Test
+    void editarEventoCambiaLaImagen() throws Exception {
+        Long ubicacionId = eventoRepository.findAll().get(0).getUbicacion().getId();
+        mockMvc.perform(put("/api/eventos/" + idEventoDelSeeder())
+                .with(csrf())
+                .header("Authorization", "Bearer " + login("organizador@gmail.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Editado\",\"fecha\":\"2026-12-01\","
+                        + "\"ubicacion\":{\"id\":" + ubicacionId + "},"
+                        + "\"imagenUrl\":\"https://images.unsplash.com/photo-nueva\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagenUrl").value("https://images.unsplash.com/photo-nueva"));
+    }
+
     // Puerta del Sol (Madrid). En el seeder hay 2 eventos en Madrid y el resto
     // en Valencia (~300 km), Barcelona (~500 km) y Sevilla (~390 km)
     @Test
