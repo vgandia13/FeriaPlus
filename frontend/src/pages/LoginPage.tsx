@@ -16,6 +16,8 @@ import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
 import { useData } from "@/contexts/AppContext";
 import { useNavigate } from "react-router-dom";
 import { Label } from "@/components/ui/label";
+import type { UsuarioSesion } from "@/types/AuthResponse";
+import { GoogleLogin } from "@react-oauth/google";
 
 const LoginPage = () => {
   const { setUsuario, setIsLogged } = useData();
@@ -24,6 +26,27 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+
+  // Lo mismo tras entrar con contraseña o con Google
+  const entrar = (usuario: UsuarioSesion) => {
+    setUsuario(usuario);
+    toast("Login exitoso", {
+      description: "Bienvenido a Feria+",
+    });
+    setIsLogged(true);
+    navigate("/");
+  };
+
+  const handleGoogle = async (credential?: string) => {
+    try {
+      if (!credential) throw new Error("Google no devolvió el token");
+      entrar((await AuthService.loginGoogle(credential)).usuario);
+    } catch (error) {
+      console.error("Error en el login con Google:", error);
+      toast.error("No se pudo iniciar sesión con Google");
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -31,19 +54,7 @@ const LoginPage = () => {
     const payload: LoginRequest = { email, password };
 
     try {
-      const response = await AuthService.login(payload);
-      setUsuario(
-        response.usuario as {
-          name: string;
-          email: string;
-          rol: import("@/types/Rol").Rol;
-        },
-      );
-      toast("Login exitoso", {
-        description: "Bienvenido a Feria+",
-      });
-      setIsLogged(true);
-      navigate("/");
+      entrar((await AuthService.login(payload)).usuario);
     } catch (error) {
       console.error("Error en las credenciales:", error);
       toast.error("Error en las credenciales", {
@@ -118,6 +129,13 @@ const LoginPage = () => {
             </Button>
           </CardFooter>
         </form>
+        {/* GoogleLogin devuelve el ID token (credential), que es lo que comprueba el backend */}
+        <div className="flex justify-center pb-6">
+          <GoogleLogin
+            onSuccess={(r) => handleGoogle(r.credential)}
+            onError={() => handleGoogle()}
+          />
+        </div>
       </Card>
     </div>
   );
