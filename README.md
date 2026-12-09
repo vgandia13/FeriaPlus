@@ -21,6 +21,7 @@ El proyecto se basa en una arquitectura desacoplada entre cliente y servidor med
 - **Java 21** como lenguaje principal.
 - **Spring Boot 4.1.2** para el desarrollo del núcleo de la API.
 - **Spring Security & JWT (JJWT 0.13.0)**: Autenticación stateless mediante tokens.
+- **Google API Client**: verificación del ID token del inicio de sesión con Google.
 - **Spring Data JPA + Hibernate 7**: Gestión de la persistencia de datos.
 - **MySQL 8.0**: Base de datos relacional para producción.
 - **H2 Database**: Base de datos en memoria para entornos de test.
@@ -39,6 +40,7 @@ El proyecto se basa en una arquitectura desacoplada entre cliente y servidor med
 - **Axios**: Cliente HTTP para el consumo de la API REST.
 - **React Leaflet + OpenStreetMap**: Mapas interactivos sin coste de licencia.
 - **Sonner**: Sistema de notificaciones reactivas.
+- **@react-oauth/google**: Botón de inicio de sesión con Google (Google Identity Services).
 
 ### Infraestructura
 
@@ -50,6 +52,7 @@ El proyecto se basa en una arquitectura desacoplada entre cliente y servidor med
 ## Características Principales
 
 - **Sistema de autenticación**: Registro e inicio de sesión con contraseñas encriptadas (BCrypt) y JWT en una cookie `HttpOnly` que JavaScript no puede leer, con protección CSRF. Al arrancar, el frontend pregunta al backend por la sesión (`/api/auth/me`) y el cierre de sesión lo hace el backend (`/api/auth/logout`).
+- **Inicio de sesión con Google**: botón de Google en el login. El backend comprueba el ID token de Google (firma, Client ID, caducidad y email verificado) y responde con la misma cookie de sesión. Si el email ya está registrado, entra en esa cuenta; si no, crea un usuario con rol visitante.
 - **Gestión de roles**: Permisos diferenciados por tipo de usuario:
   - `ROLE_VISITANTE`: Explora eventos y se inscribe como asistente.
   - `ROLE_ORGANIZADOR`: Crea y gestiona sus propios eventos.
@@ -119,7 +122,7 @@ Copy-Item .env.example .env     # Windows (PowerShell)
 cp .env.example .env            # Linux y macOS
 ```
 
-Rellena `JWT_SECRET` con un valor aleatorio de al menos 32 caracteres y `MYSQL_ROOT_PASSWORD` con la contraseña de MySQL. Para generar el secreto en PowerShell:
+Rellena `JWT_SECRET` con un valor aleatorio de al menos 32 caracteres y `MYSQL_ROOT_PASSWORD` con la contraseña de MySQL. `GOOGLE_CLIENT_ID` es el Client ID de OAuth (tipo *Web application*) de Google Cloud Console, con `http://localhost`, `http://localhost:5173` y `http://localhost:8081` como orígenes autorizados; el frontend usa el mismo valor en `VITE_GOOGLE_CLIENT_ID` (`frontend/.env`). El Client ID es público; el *client secret* no se usa. Para generar el secreto en PowerShell:
 
 ```powershell
 $b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
@@ -183,7 +186,7 @@ docker compose down -v
 
 ### Base de datos
 
-Crea antes el `.env` de la raíz (paso 2 de la instalación con Docker): el backend lo lee al arrancar (`spring.config.import`) para obtener `JWT_SECRET` y `MYSQL_ROOT_PASSWORD`, y Docker Compose lo usa para el contenedor de MySQL.
+Crea antes el `.env` de la raíz (paso 2 de la instalación con Docker): el backend lo lee al arrancar (`spring.config.import`) para obtener `JWT_SECRET`, `MYSQL_ROOT_PASSWORD` y `GOOGLE_CLIENT_ID`, y Docker Compose lo usa para el contenedor de MySQL.
 
 El backend se conecta por defecto a `localhost:3307`, que es el puerto que publica el contenedor de MySQL. Levanta solo ese servicio:
 

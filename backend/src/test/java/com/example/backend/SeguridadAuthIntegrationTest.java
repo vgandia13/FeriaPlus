@@ -570,4 +570,14 @@ class SeguridadAuthIntegrationTest {
                 .andExpect(cookie().value("token", ""))
                 .andExpect(cookie().maxAge("token", 0));
     }
+
+    @Test
+    void loginGoogleConTokenNoValidoDa401() throws Exception {
+        mockMvc.perform(post("/api/auth/google")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"credential\":\"abc\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(cookie().doesNotExist("token"));
+    }
 }

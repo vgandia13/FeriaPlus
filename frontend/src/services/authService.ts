@@ -11,6 +11,12 @@ export const AuthService = {
     return response.data;
   },
 
+  // credential es el ID token de Google: lo comprueba el backend y deja su propio JWT en la cookie
+  loginGoogle: async (credential: string): Promise<AuthResponse> => {
+    const response = await api.post<AuthResponse>('/auth/google', { credential });
+    return response.data;
+  },
+
   // Quién es el usuario de la cookie (401 si no hay sesión). También crea la cookie XSRF-TOKEN
   me: async (): Promise<UsuarioSesion> => {
     const response = await api.get<UsuarioSesion>('/auth/me');
