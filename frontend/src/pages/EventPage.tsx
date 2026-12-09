@@ -40,11 +40,6 @@ const EventPage = () => {
 
   const mapRef = useRef<L.Map | null>(null);
 
-  const tileUrl =
-    resolvedTheme === "dark"
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-
   const centrarMapa = () => {
     if (mapRef.current && posicionValida) {
       mapRef.current.flyTo([lat, lng], 15);
@@ -127,7 +122,8 @@ const EventPage = () => {
               Volver al punto central
             </button>
           </div>
-          <div className="h-96 w-full rounded-lg overflow-hidden border relative">
+          {/* CARTO dark_all ya exige API key: en oscuro se invierten las teselas de OSM (solo las teselas, no el marcador) */}
+          <div className="h-96 w-full rounded-lg overflow-hidden border relative dark:[&_.leaflet-tile-pane]:invert dark:[&_.leaflet-tile-pane]:hue-rotate-180 dark:[&_.leaflet-tile-pane]:brightness-95 dark:[&_.leaflet-tile-pane]:contrast-90">
             <MapContainer
               center={[lat, lng]}
               zoom={15}
@@ -136,8 +132,8 @@ const EventPage = () => {
               ref={mapRef}
             >
               <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-                url={tileUrl}
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
 
               <Marker
